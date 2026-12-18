@@ -1,4 +1,4 @@
-# TigOS
+# tigOS
 
 **A new operating system. A universal computing architecture.**
 
@@ -8,7 +8,7 @@
 [![Arch](https://img.shields.io/badge/Targets-x86--64%20%7C%20ARM64%20%7C%20RISC--V-39c5bb.svg)](docs/ARCHITECTURE.md)
 [![Status](https://img.shields.io/badge/Stage-TigKernel%200.0.1%20Simulator-3fb950.svg)](docs/ROADMAP.md)
 
-**TigOS** will be the independent, AI-native operating system built upon **Universal Computing Architecture (UCA)** and powered by **TigKernel**, an original capability-based microkernel in Rust.
+**tigOS** will be the independent, AI-native operating system built upon **Universal Computing Architecture (UCA)** and powered by **TigKernel**, an original capability-based microkernel in Rust.
 
 It does not depend on Linux, Unix, Windows NT, XNU, or Android.
 
@@ -18,11 +18,11 @@ It does not depend on Linux, Unix, Windows NT, XNU, or Android.
 
 ## Official Project Definition
 
-**TigOS — Computing without boundaries.**
+**tigOS — Computing without boundaries.**
 
-TigOS is a proposed independent, AI-native operating system built from first principles upon **Universal Computing Architecture (UCA)**.
+tigOS is a proposed independent, AI-native operating system built from first principles upon **Universal Computing Architecture (UCA)**.
 
-Designed to transcend the limitations of conventional operating systems, TigOS aims to unify applications, hardware, intelligence, and human interaction within a continuous computing environment.
+Designed to transcend the limitations of conventional operating systems, tigOS aims to unify applications, hardware, intelligence, and human interaction within a continuous computing environment.
 
 Its mission is not simply to replace existing operating systems, but to redefine the relationship between humanity and computing.
 
@@ -32,9 +32,9 @@ Its mission is not simply to replace existing operating systems, but to redefine
 
 ## System Foundation & Brand Architecture
 
-> **UCA defines the architecture. TigKernel powers the system. TigOS delivers the computing experience.**
+> **UCA defines the architecture. TigKernel powers the system. tigOS delivers the computing experience.**
 >
-> *UCA is the architecture. TigOS is the operating system.* This distinction allows other manufacturers and developers to adopt UCA without necessarily adopting TigOS.
+> *UCA is the architecture. tigOS is the operating system.* This distinction allows other manufacturers and developers to adopt UCA without necessarily adopting tigOS.
 
 ```text
 ┌───────────────────────────────────────────────────────────────────────┐
@@ -75,9 +75,9 @@ Its mission is not simply to replace existing operating systems, but to redefine
 | Ubuntu | Linux |
 | Android | Linux |
 | Fuchsia | Zircon |
-| **TigOS** | **TigKernel** |
+| **tigOS** | **TigKernel** |
 
-Optional compatibility environments under **TigBridge** (`TigBridge NT`, `TigBridge Darwin`, `TigBridge Linux`, `TigBridge Android`, `TigBridge Web`, alongside `Tig Native`) allow existing applications to run via translation or virtualization without forming the foundation of TigOS. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for details.
+Optional compatibility environments under **TigBridge** (`TigBridge NT`, `TigBridge Darwin`, `TigBridge Linux`, `TigBridge Android`, `TigBridge Web`, alongside `Tig Native`) allow existing applications to run via translation or virtualization without forming the foundation of tigOS. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for details.
 
 ---
 
@@ -88,11 +88,11 @@ Optional compatibility environments under **TigBridge** (`TigBridge NT`, `TigBri
 | **UCA Manifesto** | Founding philosophy | [docs/UCA_MANIFESTO.md](docs/UCA_MANIFESTO.md) |
 | **UCA White Paper** | Scientific vision | [docs/UCA_WHITEPAPER.md](docs/UCA_WHITEPAPER.md) |
 | **UCA Specification** | Open architectural standard | [docs/UCA_SPECIFICATION.md](docs/UCA_SPECIFICATION.md) |
-| **TigOS Manifesto** | Operating system philosophy | [docs/TIGOS_MANIFESTO.md](docs/TIGOS_MANIFESTO.md) |
-| **TigOS Architecture** | Technical system design | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) |
+| **tigOS Manifesto** | Operating system philosophy | [docs/TIGOS_MANIFESTO.md](docs/TIGOS_MANIFESTO.md) |
+| **tigOS Architecture** | Technical system design | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) |
 | **TigKernel Specification** | Independent kernel architecture | [docs/TIGKERNEL_SPEC.md](docs/TIGKERNEL_SPEC.md) |
 | **Tig Design System** | Visual identity and interaction | [docs/TIG_DESIGN_SYSTEM.md](docs/TIG_DESIGN_SYSTEM.md) |
-| **TigOS Roadmap** | Engineering and development | [docs/ROADMAP.md](docs/ROADMAP.md) |
+| **tigOS Roadmap** | Engineering and development | [docs/ROADMAP.md](docs/ROADMAP.md) |
 
 ---
 
@@ -102,11 +102,11 @@ Optional compatibility environments under **TigBridge** (`TigBridge NT`, `TigBri
 2. **TigKernel 0.0.2** — Physical and virtual memory management *(Physical heap live; MMU next)*
 3. **TigKernel 0.0.3** — Process scheduling and interrupts
 4. **TigKernel 0.0.4** — IPC, capabilities, and user-space isolation *(In-kernel oCap & IPC active; EL0 next)*
-5. **TigOS 0.1** — First independent native application
-6. **TigOS 0.2** — Storage, networking (`TCP/IP` & `QUIC`), and isolated hardware drivers
-7. **TigOS 0.3** — Graphical environment (**Tig Experience** + Vulkan-compatible stack)
-8. **TigOS 0.4** — Native intelligence services (**Tig Intelligence**)
-9. **TigOS 0.5** — Legacy application compatibility (**TigBridge**)
+5. **tigOS 0.1** — First independent native application
+6. **tigOS 0.2** — Storage, networking (`TCP/IP` & `QUIC`), and isolated hardware drivers
+7. **tigOS 0.3** — Graphical environment (**Tig Experience** + Vulkan-compatible stack)
+8. **tigOS 0.4** — Native intelligence services (**Tig Intelligence**)
+9. **tigOS 0.5** — Legacy application compatibility (**TigBridge**)
 
 ---
 
@@ -129,7 +129,7 @@ Optional compatibility environments under **TigBridge** (`TigBridge NT`, `TigBri
 git clone https://github.com/HenriquesPontes/TigOS.git
 cd TigOS
 
-# Launch TigOS with the macOS graphical simulator window (Cocoa) + serial shell
+# Launch tigOS with the macOS graphical simulator window (Cocoa) + serial shell
 ./scripts/run-sim.sh
 ```
 
@@ -161,7 +161,7 @@ Once booted to the `tigos>` prompt, both the serial terminal and the **Tig Desig
 | `workspace list` | List all objects and revision counts in the continuous workspace |
 | `workspace put <key> <value>` | Store a new versioned revision under `<key>` |
 | `workspace get <key>` | Retrieve the latest revision and timestamp for `<key>` |
-| `pillars` | Display live status of all 9 TigOS platform pillars |
+| `pillars` | Display live status of all 9 tigOS platform pillars |
 | `clear` | Clear both the graphical console panel and serial terminal |
 | `reboot` | Trigger system reset via PSCI `SYSTEM_RESET` |
 | `shutdown` | Power off the VM cleanly via PSCI `SYSTEM_OFF` |
@@ -190,6 +190,6 @@ TigOS/
 
 Contributions are welcome! Please read [CONTRIBUTING.md](CONTRIBUTING.md) before submitting a pull request.
 
-TigOS and the UCA specifications are open-source under the [MIT License](LICENSE).
+tigOS and the UCA specifications are open-source under the [MIT License](LICENSE).
 
-> **Note:** The component names and taglines (`TigOS`, `UCA`, `TigKernel`, `TigRuntime`, `Tig Intelligence`, `Tig Connect`, `Tig Studio`, `Tig Design`, `TigBridge`, `Tig Experience`, `Tig HAL`, `Tig Boot`) are initial proposals. Availability of the TigOS name, trademarks, and domains has not yet been verified.
+> **Note:** The component names and taglines (`tigOS`, `UCA`, `TigKernel`, `TigRuntime`, `Tig Intelligence`, `Tig Connect`, `Tig Studio`, `Tig Design`, `TigBridge`, `Tig Experience`, `Tig HAL`, `Tig Boot`) are initial proposals. Availability of the tigOS name, trademarks, and domains has not yet been verified.

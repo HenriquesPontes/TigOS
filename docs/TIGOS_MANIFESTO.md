@@ -1,6 +1,6 @@
-# TigOS Manifesto
+# tigOS Manifesto
 
-**TigOS — Computing without boundaries.**
+**tigOS — Computing without boundaries.**
 *Not Linux. Not Windows. Not macOS.*
 
 ## Why Build a New Operating System?
@@ -9,7 +9,7 @@ For decades, personal computing has revolved around three inherited paradigms: U
 
 Patching new intelligence, security isolation, and cross-device continuity onto legacy OS architectures produces complexity rather than clarity.
 
-**TigOS** starts from first principles.
+**tigOS** starts from first principles.
 
 ## Our Commitment
 
@@ -21,6 +21,6 @@ Patching new intelligence, security isolation, and cross-device continuity onto 
 
 ## Mission
 
-TigOS is designed not merely to imitate existing operating systems, but to redefine the relationship between humanity and computing:
+tigOS is designed not merely to imitate existing operating systems, but to redefine the relationship between humanity and computing:
 
 **One architecture. Any compatible device. A universal computing experience.**

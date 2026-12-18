@@ -9,7 +9,7 @@ This document specifies the core abstractions of UCA and maps them to the v0.1 r
 ## 1. Conformance & Separation
 
 - **UCA** defines the abstract interfaces, security invariants, and data contracts.
-- **TigOS** (`TigKernel`, `TigRuntime`, `Tig Intelligence`, `Tig Connect`, `Tig Studio`, `Tig Design`) is the reference operating system implementing UCA.
+- **tigOS** (`TigKernel`, `TigRuntime`, `Tig Intelligence`, `Tig Connect`, `Tig Studio`, `Tig Design`) is the reference operating system implementing UCA.
 - Any compliant UCA kernel or runtime MUST enforce the capability invariants in Section 3 regardless of target CPU architecture (`aarch64`, `x86_64`, `riscv64`).
 
 ## 2. Boot & Platform Handoff Contract (`BootInfo`)

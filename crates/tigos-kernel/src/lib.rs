@@ -24,7 +24,7 @@ use crate::workspace::WORKSPACE;
 
 /// Entry point called by `tigos-boot-uefi` after `ExitBootServices`.
 pub fn kernel_main(boot_info: BootInfo) -> ! {
-    uart::write_serial_only("\r\n[BOOT] TigOS Kernel v0.1 (AArch64) starting...\r\n");
+    uart::write_serial_only("\r\n[BOOT] tigOS Kernel v0.1 (AArch64) starting...\r\n");
 
     // 1. Install EL1 exception vector table
     exceptions::init();
@@ -38,7 +38,7 @@ pub fn kernel_main(boot_info: BootInfo) -> ! {
     framebuffer::init(boot_info.framebuffer);
 
     kprintln!("====================================================");
-    kprintln!("  TigOS v0.1 - Independent Capability Microkernel");
+    kprintln!("  tigOS v0.1 - Independent Capability Microkernel");
     kprintln!("====================================================");
     kprintln!("[OK] Exception vectors installed (EL{})", exceptions::current_el());
     kprintln!(
@@ -78,7 +78,7 @@ pub fn kernel_main(boot_info: BootInfo) -> ! {
             .union(Rights::GRANT)
             .union(Rights::REVOKE),
     );
-    let _ = WORKSPACE.put(workspace_cap, "system.version", "TigOS 0.1.0-sim");
+    let _ = WORKSPACE.put(workspace_cap, "system.version", "tigOS 0.1.0-sim");
     let _ = WORKSPACE.put(workspace_cap, "system.target", "aarch64-qemu-virt");
     kprintln!(
         "[OK] Continuous workspace initialized (Cap {}, {} ms)",

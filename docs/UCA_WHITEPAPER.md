@@ -37,4 +37,4 @@ In UCA, AI reasoning is neither an unrestricted cloud wrapper nor an ad-hoc user
 
 ## 3. Reference Implementation
 
-**TigOS** serves as the flagship reference operating system implementing UCA from first principles, beginning with the Phase 1 `TigKernel` (`crates/tigos-kernel`) and shared `tigos-abi` (`crates/tigos-abi`) verified in the macOS QEMU AArch64 simulator.
+**tigOS** serves as the flagship reference operating system implementing UCA from first principles, beginning with the Phase 1 `TigKernel` (`crates/tigos-kernel`) and shared `tigos-abi` (`crates/tigos-abi`) verified in the macOS QEMU AArch64 simulator.

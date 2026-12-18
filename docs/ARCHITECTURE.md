@@ -1,10 +1,10 @@
-# TigOS Architecture
+# tigOS Architecture
 
-**TigOS** is an independent, AI-native operating system built from first principles upon the **Universal Computing Architecture (UCA)** specification and powered by **TigKernel**.
+**tigOS** is an independent, AI-native operating system built from first principles upon the **Universal Computing Architecture (UCA)** specification and powered by **TigKernel**.
 
 It does not depend on Linux, Unix, Windows NT, XNU, or Android.
 
-> **UCA defines the architecture. TigKernel powers the system. TigOS delivers the computing experience.**
+> **UCA defines the architecture. TigKernel powers the system. tigOS delivers the computing experience.**
 
 ---
 
@@ -32,7 +32,7 @@ It does not depend on Linux, Unix, Windows NT, XNU, or Android.
 
 ### Branded Platform Components
 
-| Component | Role in UCA / TigOS | Current Status |
+| Component | Role in UCA / tigOS | Current Status |
 | :--- | :--- | :--- |
 | **UCA** | Universal Computing Architecture · Open standard | **Active** — Specified in [UCA_SPECIFICATION.md](UCA_SPECIFICATION.md) & [`tigos-abi`](../crates/tigos-abi/src/lib.rs) |
 | **TigBoot / Tig HAL** | System initialization, UEFI boot, and Universal Hardware Interface (`UHI`) | **Active (Phase 1)** — [`tigos-boot-uefi`](../crates/tigos-boot-uefi/src/main.rs) + `UhiRegistry` & VirtIO MMIO probe |
@@ -48,7 +48,7 @@ It does not depend on Linux, Unix, Windows NT, XNU, or Android.
 
 ## 2. How Existing Applications Run (`TigBridge`)
 
-To enable practical adoption without compromising the pure microkernel core, TigOS introduces **TigBridge**—an optional user-space compatibility subsystem:
+To enable practical adoption without compromising the pure microkernel core, tigOS introduces **TigBridge**—an optional user-space compatibility subsystem:
 
 | Subsystem | Purpose |
 | :--- | :--- |
@@ -57,13 +57,13 @@ To enable practical adoption without compromising the pure microkernel core, Tig
 | **TigBridge Linux** | Linux application compatibility |
 | **TigBridge Android** | Android application compatibility |
 | **TigBridge Web** | Web application execution |
-| **Tig Native** | Applications developed specifically for TigOS |
+| **Tig Native** | Applications developed specifically for tigOS |
 
-These environments use API translation, binary translation, virtualization, or remote execution where appropriate. They do not form the foundation of TigOS and remain optional, capability-isolated compatibility layers. Full compatibility with proprietary applications remains a major research challenge, particularly for macOS and iOS software.
+These environments use API translation, binary translation, virtualization, or remote execution where appropriate. They do not form the foundation of tigOS and remain optional, capability-isolated compatibility layers. Full compatibility with proprietary applications remains a major research challenge, particularly for macOS and iOS software.
 
 ---
 
-## 3. The Identity of TigOS
+## 3. The Identity of tigOS
 
 | Operating System | Foundation |
 | :--- | :--- |
@@ -72,6 +72,6 @@ These environments use API translation, binary translation, virtualization, or r
 | Ubuntu | Linux |
 | Android | Linux |
 | Fuchsia | Zircon |
-| **TigOS** | **TigKernel** |
+| **tigOS** | **TigKernel** |
 
 For full kernel internals and target directory layout, see [TIGKERNEL_SPEC.md](TIGKERNEL_SPEC.md).

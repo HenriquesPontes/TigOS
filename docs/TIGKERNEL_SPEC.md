@@ -1,14 +1,14 @@
 # TigKernel Technical Specification
 
-The foundation of **TigOS** is an original microkernel called **TigKernel**, built from scratch and governed by the **Universal Computing Architecture (UCA)** specification.
+The foundation of **tigOS** is an original microkernel called **TigKernel**, built from scratch and governed by the **Universal Computing Architecture (UCA)** specification.
 
 It does not depend on Linux, Unix, Windows NT, XNU, or Android.
 
-> **UCA defines the architecture. TigKernel powers the system. TigOS delivers the computing experience.**
+> **UCA defines the architecture. TigKernel powers the system. tigOS delivers the computing experience.**
 
 ---
 
-## 1. TigOS System Foundation
+## 1. tigOS System Foundation
 
 ```text
 ┌───────────────────────────────────────────────────────────────────────┐
@@ -40,9 +40,9 @@ There are three major kernel architectures to consider:
 | :--- | :--- | :--- | :--- |
 | **Monolithic** | Linux | Applications -> Drivers, Filesystem, Networking inside Kernel | Most core services operate in kernel space |
 | **Hybrid** | Windows / macOS | Applications -> Services, Drivers, System services -> Kernel | Combines multiple kernel design approaches |
-| **Microkernel** | **TigOS (TigKernel)** | Applications, Drivers, Filesystem, Networking in isolated user space -> **TigKernel** | Most services operate in isolated user space |
+| **Microkernel** | **tigOS (TigKernel)** | Applications, Drivers, Filesystem, Networking in isolated user space -> **TigKernel** | Most services operate in isolated user space |
 
-A microkernel is particularly suitable for TigOS because it allows individual system components to be isolated, replaced, updated, and developed independently. A failed audio driver, for example, can be restarted without crashing the entire operating system.
+A microkernel is particularly suitable for tigOS because it allows individual system components to be isolated, replaced, updated, and developed independently. A failed audio driver, for example, can be restarted without crashing the entire operating system.
 
 ---
 
@@ -69,7 +69,7 @@ A microkernel is particularly suitable for TigOS because it allows individual sy
 | **Filesystem** | Independent filesystem research |
 | **Networking** | Standard TCP/IP and QUIC |
 
-Using open standards such as ELF, UEFI, and WebAssembly does not make TigOS a Linux derivative. These technologies can be implemented independently.
+Using open standards such as ELF, UEFI, and WebAssembly does not make tigOS a Linux derivative. These technologies can be implemented independently.
 
 ---
 
@@ -92,7 +92,7 @@ Everything else—including drivers, filesystems, networking, graphics composito
 
 ## 5. Target Source Code Structure
 
-As TigOS grows from the Phase 1 simulator prototype into the complete platform, the repository scales toward the following full source layout:
+As tigOS grows from the Phase 1 simulator prototype into the complete platform, the repository scales toward the following full source layout:
 
 ```text
 TigOS/
@@ -151,4 +151,4 @@ The current working prototype in [`crates/tigos-kernel`](../crates/tigos-kernel/
 - **IPC Router (`IpcRouter`):** Capability-gated message passing (`IPC_SEND` / `IPC_RECV`) with delegated capability validation.
 - **UHI Probe (`UhiRegistry`):** Registers platform console/display/timer and probes VirtIO MMIO slots (`0x0a00_0000`–`0x0a00_3e00`).
 
-See [ROADMAP.md](ROADMAP.md) for the milestone progression from `TigKernel 0.0.1` through `TigOS 0.5`.
+See [ROADMAP.md](ROADMAP.md) for the milestone progression from `TigKernel 0.0.1` through `tigOS 0.5`.

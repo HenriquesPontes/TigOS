@@ -74,7 +74,7 @@ fn execute_command(cmd: &str, ctx: &ShellContext) {
 
     match parts[0] {
         "help" => {
-            kprintln!("TigOS Simulator Shell Commands:");
+            kprintln!("tigOS Simulator Shell Commands:");
             kprintln!("  help                     - Show this command list");
             kprintln!("  sysinfo                  - CPU EL, uptime, RAM/heap, framebuffer");
             kprintln!("  uhi                      - List Universal Hardware Interface devices");
@@ -83,14 +83,14 @@ fn execute_command(cmd: &str, ctx: &ShellContext) {
             kprintln!("  workspace list           - List versioned workspace objects");
             kprintln!("  workspace put <k> <val>  - Store a new revision in workspace");
             kprintln!("  workspace get <k>        - Read latest revision from workspace");
-            kprintln!("  pillars                  - Status of all 9 TigOS pillars");
+            kprintln!("  pillars                  - Status of all 9 tigOS pillars");
             kprintln!("  clear                    - Clear screen and terminal");
             kprintln!("  reboot                   - Reboot via PSCI SYSTEM_RESET");
             kprintln!("  shutdown                 - Power off via PSCI SYSTEM_OFF");
         }
         "sysinfo" => {
             let mem = mm::stats();
-            kprintln!("=== TigOS System Info ===");
+            kprintln!("=== tigOS System Info ===");
             kprintln!("  Arch / EL   : aarch64 EL{}", exceptions::current_el());
             kprintln!("  Timer Freq  : {} Hz", timer::frequency_hz());
             kprintln!("  Uptime      : {} ms", timer::uptime_ms());
@@ -262,7 +262,7 @@ fn execute_command(cmd: &str, ctx: &ShellContext) {
             }
         }
         "pillars" => {
-            kprintln!("=== TigOS 9-Pillar Platform Status ===");
+            kprintln!("=== tigOS 9-Pillar Platform Status ===");
             kprintln!("  1. Original Kernel       : ACTIVE (no_std Rust, AArch64 EL1, VBAR, Heap)");
             kprintln!("  2. Universal HW Interface: ACTIVE (UHI Registry + VirtIO MMIO Probe)");
             kprintln!("  3. Unified Security      : ACTIVE (oCap Table, Attenuation, Cascade Revoke)");
@@ -278,11 +278,11 @@ fn execute_command(cmd: &str, ctx: &ShellContext) {
             framebuffer::clear_console();
         }
         "reboot" => {
-            kprintln!("Rebooting TigOS via PSCI SYSTEM_RESET...");
+            kprintln!("Rebooting tigOS via PSCI SYSTEM_RESET...");
             power::reboot();
         }
         "shutdown" => {
-            kprintln!("Shutting down TigOS via PSCI SYSTEM_OFF...");
+            kprintln!("Shutting down tigOS via PSCI SYSTEM_OFF...");
             power::shutdown();
         }
         _ => {

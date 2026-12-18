@@ -29,7 +29,7 @@ if [[ ! -f "$UEFI_FW" ]]; then
   exit 1
 fi
 
-echo "[TigOS] Building aarch64-unknown-uefi image..."
+echo "[tigOS] Building aarch64-unknown-uefi image..."
 cargo build --manifest-path "$ROOT_DIR/Cargo.toml" --release --target aarch64-unknown-uefi -p tigos-boot-uefi
 
 mkdir -p "$ESP_DIR/EFI/BOOT"
@@ -46,9 +46,9 @@ QEMU_ARGS=(
 )
 
 if [[ "$HEADLESS" -eq 1 ]]; then
-  echo "[TigOS] Starting QEMU simulator (headless serial mode)..."
+  echo "[tigOS] Starting QEMU simulator (headless serial mode)..."
   exec qemu-system-aarch64 "${QEMU_ARGS[@]}" -display none -serial stdio -monitor none
 else
-  echo "[TigOS] Starting QEMU simulator (macOS Cocoa display + serial shell)..."
+  echo "[tigOS] Starting QEMU simulator (macOS Cocoa display + serial shell)..."
   exec qemu-system-aarch64 "${QEMU_ARGS[@]}" -display cocoa -serial mon:stdio
 fi

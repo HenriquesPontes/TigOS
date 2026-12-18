@@ -147,7 +147,7 @@ impl UiState {
         self.draw_str(
             PADDING,
             14,
-            "TigOS v0.1 | AArch64 Microkernel | Simulator",
+            "tigOS v0.1 | AArch64 Microkernel | Simulator",
             TEXT_PRIMARY,
             BG_HEADER,
             80,

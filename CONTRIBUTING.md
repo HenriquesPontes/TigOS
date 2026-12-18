@@ -1,6 +1,6 @@
-# Contributing to TigOS
+# Contributing to tigOS
 
-Thank you for your interest in contributing to **TigOS**!
+Thank you for your interest in contributing to **tigOS**!
 
 ## Development & Simulator Setup
 

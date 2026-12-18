@@ -1,15 +1,15 @@
 # Tig Design System
 
-**Universal Visual Identity & Adaptive Human Interaction System for TigOS**
+**Universal Visual Identity & Adaptive Human Interaction System for tigOS**
 
-**Tig Design** defines how humans perceive and interact with TigOS across desktops, tablets, voice, and assistive surfaces—starting from the Phase 1 simulator UI in [`crates/tigos-kernel/src/ui/`](../crates/tigos-kernel/src/ui/framebuffer.rs).
+**Tig Design** defines how humans perceive and interact with tigOS across desktops, tablets, voice, and assistive surfaces—starting from the Phase 1 simulator UI in [`crates/tigos-kernel/src/ui/`](../crates/tigos-kernel/src/ui/framebuffer.rs).
 
 ---
 
 ## 1. Design Principles
 
 1. **Clarity Without Noise:** High-contrast dark surfaces prioritize legibility, system transparency, and calm focus.
-2. **Semantic Over Pixel-Only:** As TigOS evolves from the Phase 1 kernel framebuffer into a GPU-accelerated compositor, applications will expose structured semantic UI trees and intents alongside rendered surfaces—enabling seamless adaptation across screen sizes and modalities.
+2. **Semantic Over Pixel-Only:** As tigOS evolves from the Phase 1 kernel framebuffer into a GPU-accelerated compositor, applications will expose structured semantic UI trees and intents alongside rendered surfaces—enabling seamless adaptation across screen sizes and modalities.
 3. **Security Visible at a Glance:** Active capability boundaries (such as the `oCap Active` indicator) remain legible without obstructing workflow.
 4. **Multimodal Continuity:** Keyboard, pointer, touch, and natural-language command bar (**Tig Intelligence**) operate against the same underlying workspace and capability model.
 

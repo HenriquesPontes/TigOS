@@ -106,7 +106,7 @@ pub fn init() {
 #[no_mangle]
 pub extern "C" fn tigos_exception_handler(slot: u64, esr: u64, elr: u64, far: u64) -> ! {
     use core::fmt::Write;
-    write_serial_only("\n[TigOS TRAP] Unhandled CPU exception!\n");
+    write_serial_only("\n[tigOS TRAP] Unhandled CPU exception!\n");
     let mut uart = crate::arch::aarch64::uart::UART0.lock();
     let _ = writeln!(
         uart,
