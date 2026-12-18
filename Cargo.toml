@@ -6,6 +6,10 @@ members = [
     "crates/tigos-boot-uefi",
 ]
 
+[workspace.package]
+license = "MIT"
+repository = "https://github.com/HenriquesPontes/TigOS"
+
 [profile.dev]
 panic = "abort"
 

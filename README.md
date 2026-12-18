@@ -36,3 +36,7 @@ Once booted to the `tigos>` prompt, try:
 - `pillars` — show status of all 9 TigOS platform pillars
 - `clear` — clear the graphical console and terminal
 - `reboot` / `shutdown` — trigger PSCI system reset or power-off
+
+## Open Source & Contributing
+
+TigOS is open-source software licensed under the [MIT License](LICENSE). Contributions are welcome—see [CONTRIBUTING.md](CONTRIBUTING.md) and [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) to get started.
