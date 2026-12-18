@@ -1,48 +1,154 @@
-# TigKernel Specification
+# TigKernel Technical Specification
 
-**TigKernel** is the original `#![no_std]` Rust microkernel at the core of **TigOS**.
+The foundation of **TigOS** is an original microkernel called **TigKernel**, built from scratch and governed by the **Universal Computing Architecture (UCA)** specification.
+
+It does not depend on Linux, Unix, Windows NT, XNU, or Android.
+
+> **UCA defines the architecture. TigKernel powers the system. TigOS delivers the computing experience.**
 
 ---
 
-## 1. Design Philosophy
+## 1. TigOS System Foundation
 
-- **Independent Codebase:** Written from scratch in Rust without Linux, BSD, or Darwin kernel code.
-- **Minimal Trusted Computing Base (TCB):** Only CPU traps, memory management, capability enforcement, IPC routing, and hardware discovery live in kernel space. Drivers, filesystems, networking, Wasm runtimes, and AI inference are architected to run as isolated userspace servers.
-- **Zero Ambient Authority:** Every kernel resource is accessed exclusively via `CapId` handles validated against `CapTable`.
+```text
+┌───────────────────────────────────────────────────────────────────────┐
+│  Tig Experience       — Desktop · Windows · Human interaction         │
+├───────────────────────────────────────────────────────────────────────┤
+│  Tig Intelligence     — AI · Agents · Context · Reasoning             │
+├───────────────────────────────────────────────────────────────────────┤
+│  Tig Runtime          — Native and cross-platform applications        │
+├───────────────────────────────────────────────────────────────────────┤
+│  Tig System Services  — Networking · Filesystem · Graphics · Drivers  │
+├───────────────────────────────────────────────────────────────────────┤
+│  TigKernel            — Original microkernel · Rust                   │
+├───────────────────────────────────────────────────────────────────────┤
+│  Tig HAL              — Universal hardware abstraction layer          │
+├───────────────────────────────────────────────────────────────────────┤
+│  Tig Boot             — System initialization and verified boot       │
+├───────────────────────────┬───────────────────────┬───────────────────┤
+│          x86-64           │         ARM64         │      RISC-V       │
+└───────────────────────────┴───────────────────────┴───────────────────┘
+```
 
-## 2. Boot Sequence (`tigos-boot-uefi` -> `TigKernel`)
+---
 
-1. UEFI firmware loads `EFI/BOOT/BOOTAA64.EFI` (`crates/tigos-boot-uefi/src/main.rs`).
-2. Bootloader records `LoadedImageProtocol` bounds (`image_base`, `image_size`).
-3. Bootloader queries UEFI Graphics Output Protocol (`GOP`) and selects a clean linear framebuffer (`1280x800` or `1024x768`, `Bgrx`/`Rgbx`) backed by QEMU `ramfb` or native display hardware.
-4. Bootloader retrieves the UEFI memory map, merges adjacent regions of identical `MemoryKind`, and invokes `ExitBootServices`.
-5. Bootloader transfers control to `tigos_kernel::kernel_main(boot_info: BootInfo) -> !`.
+## 2. Why an Original Microkernel?
 
-## 3. Subsystems Implemented (Phase 1)
+There are three major kernel architectures to consider:
 
-### 3.1 AArch64 Hardware Abstraction (`src/arch/aarch64/`)
-- **Serial Console (`uart.rs`):** PL011 UART0 MMIO driver at `0x0900_0000` with spinlock protection and `kprint!`/`kprintln!` macros mirrored to the graphical console.
-- **Exceptions (`exceptions.rs`):** 2048-byte aligned EL1 vector table (`16` entries, `.balign 128`) installed into `VBAR_EL1`, logging `ESR_EL1`, `ELR_EL1`, and `FAR_EL1` diagnostics on unhandled traps.
-- **Timer (`timer.rs`):** Reads `CNTPCT_EL0` and `CNTFRQ_EL0` for monotonic millisecond uptime.
-- **Power (`power.rs`):** PSCI `SYSTEM_OFF` (`0x8400_0008`) and `SYSTEM_RESET` (`0x8400_0009`) via `hvc #0` with `wfe` halt fallback.
+| Architecture | Examples | Layout | Key Property |
+| :--- | :--- | :--- | :--- |
+| **Monolithic** | Linux | Applications -> Drivers, Filesystem, Networking inside Kernel | Most core services operate in kernel space |
+| **Hybrid** | Windows / macOS | Applications -> Services, Drivers, System services -> Kernel | Combines multiple kernel design approaches |
+| **Microkernel** | **TigOS (TigKernel)** | Applications, Drivers, Filesystem, Networking in isolated user space -> **TigKernel** | Most services operate in isolated user space |
 
-### 3.2 Memory Manager (`src/mm/mod.rs`)
-- Implements a coalescing free-list `#[global_allocator]` (`KernelAllocator`).
-- Dynamically selects up to `16 MiB` from the largest `MemoryKind::Usable` (`EfiConventionalMemory`) region while explicitly avoiding the active stack (`SP ± 1 MiB`), loaded EFI image, and framebuffer memory.
+A microkernel is particularly suitable for TigOS because it allows individual system components to be isolated, replaced, updated, and developed independently. A failed audio driver, for example, can be restarted without crashing the entire operating system.
 
-### 3.3 Capability Engine (`src/cap/mod.rs`)
-- Global `CAPS: CapTable` supporting `mint`, `check`, `derive` (enforcing `Rights::GRANT` and strict subset attenuation `RightsEscalation`), and `revoke` (enforcing `Rights::REVOKE` and recursive cascading revocation of derived children).
+---
 
-### 3.4 IPC Router (`src/ipc/mod.rs`)
-- Global `IPC: IpcRouter` managing `EndpointId` message queues (`MAX_QUEUE_LEN = 32`).
-- Every `send` and `recv` checks `IPC_SEND` / `IPC_RECV` rights and `ObjectKind::Endpoint` identity, and validates any `delegated_cap` attached to `IpcMessage`.
+## 3. The Technical Foundation
 
-### 3.5 UHI Device Discovery (`src/uhi/mod.rs`)
-- Registers core platform devices (`pl011-uart0`, `uefi-gop-ramfb`, `arm-generic-timer`).
-- Probes the 32 VirtIO MMIO slots (`0x0a00_0000`–`0x0a00_3e00`, stride `0x200`) for magic `0x7472_6976` and mints `ObjectKind::Device` capabilities for each active device (e.g., `virtio-rng`).
+| Component | Proposed Foundation |
+| :--- | :--- |
+| **Kernel** | TigKernel, original microkernel |
+| **Primary language** | Rust (`#![no_std]`) |
+| **Low-level instructions** | Assembly |
+| **Kernel architecture** | Capability-based microkernel |
+| **Processor architectures** | x86-64, ARM64, RISC-V |
+| **Boot** | UEFI initially |
+| **Memory management** | Virtual memory and isolated address spaces |
+| **Process communication** | Capability-based IPC |
+| **Drivers** | Isolated user-space drivers |
+| **Graphics** | Vulkan-compatible graphics stack |
+| **Native application runtime** | WebAssembly and native binaries |
+| **Executable format** | ELF initially |
+| **Application packaging** | `.tig` proposed format |
+| **Security** | Zero-trust principles and capability-based access |
+| **AI** | Independent cognitive system services |
+| **Virtualization** | Native hypervisor support as a future milestone |
+| **Filesystem** | Independent filesystem research |
+| **Networking** | Standard TCP/IP and QUIC |
 
-## 4. Phase 2 Kernel Roadmap
+Using open standards such as ELF, UEFI, and WebAssembly does not make TigOS a Linux derivative. These technologies can be implemented independently.
 
-- Configure `TTBR0_EL1` / `TTBR1_EL1` 4 KiB page tables for strict kernel/user address space separation.
-- Transition initial userspace `init` task to `EL0` (`eret`) with capability-invoking `svc` syscalls.
-- Add preemptive timer-driven scheduling and multi-core SMP bring-up via PSCI `CPU_ON`.
+---
+
+## 4. TigKernel Responsibilities
+
+The kernel itself remains small and responsible strictly for essential operations:
+
+1. **Memory management**
+2. **Process scheduling**
+3. **Thread management**
+4. **Interrupt handling**
+5. **Capability enforcement**
+6. **Interprocess communication (IPC)**
+7. **Resource allocation**
+8. **Hardware primitives**
+
+Everything else—including drivers, filesystems, networking, graphics compositors, and artificial intelligence—operates outside the kernel in isolated user space.
+
+---
+
+## 5. Target Source Code Structure
+
+As TigOS grows from the Phase 1 simulator prototype into the complete platform, the repository scales toward the following full source layout:
+
+```text
+TigOS/
+├── kernel/
+│   ├── arch/
+│   │   ├── x86_64/
+│   │   ├── aarch64/
+│   │   └── riscv64/
+│   ├── memory/
+│   ├── scheduler/
+│   ├── process/
+│   ├── ipc/
+│   ├── interrupts/
+│   └── capabilities/
+├── boot/
+├── hal/
+├── drivers/
+├── services/
+├── filesystem/
+├── networking/
+├── graphics/
+├── runtime/
+├── bridge/
+├── intelligence/
+├── security/
+├── desktop/
+├── sdk/
+├── applications/
+├── tests/
+├── tools/
+└── specifications/
+```
+
+### Mapping to Current Phase 1 Simulator Workspace (`crates/`)
+
+| Target Directory | Current Phase 1 Implementation |
+| :--- | :--- |
+| `boot/` | [`crates/tigos-boot-uefi`](../crates/tigos-boot-uefi/src/main.rs) |
+| `kernel/arch/aarch64/` & `interrupts/` | [`crates/tigos-kernel/src/arch/aarch64/`](../crates/tigos-kernel/src/arch/aarch64/mod.rs) |
+| `kernel/memory/` | [`crates/tigos-kernel/src/mm/mod.rs`](../crates/tigos-kernel/src/mm/mod.rs) |
+| `kernel/capabilities/` | [`crates/tigos-kernel/src/cap/mod.rs`](../crates/tigos-kernel/src/cap/mod.rs) |
+| `kernel/ipc/` | [`crates/tigos-kernel/src/ipc/mod.rs`](../crates/tigos-kernel/src/ipc/mod.rs) |
+| `hal/` | [`crates/tigos-kernel/src/uhi/mod.rs`](../crates/tigos-kernel/src/uhi/mod.rs) |
+| `specifications/` | [`docs/`](../docs/UCA_SPECIFICATION.md) & [`crates/tigos-abi`](../crates/tigos-abi/src/lib.rs) |
+
+---
+
+## 6. Current Phase 1 Simulator Implementation (`TigKernel 0.0.1` Prototype)
+
+The current working prototype in [`crates/tigos-kernel`](../crates/tigos-kernel/src/lib.rs) boots in QEMU `virt` (`ARM64` UEFI) via [`scripts/run-sim.sh`](../scripts/run-sim.sh):
+
+- **Boot Handoff (`tigos-boot-uefi`):** Locates UEFI GOP (`ramfb`), records image bounds, captures the UEFI memory map, calls `ExitBootServices`, and invokes `tigos_kernel::kernel_main(boot_info)`.
+- **AArch64 Hardware Primitives:** PL011 UART0 (`0x0900_0000`), 2048-byte-aligned EL1 `VBAR_EL1` exception vectors (`16` entries, `.balign 128`), `CNTPCT_EL0`/`CNTFRQ_EL0` timer, and PSCI `SYSTEM_OFF` / `SYSTEM_RESET`.
+- **Memory Manager (`mm`):** Coalescing free-list `#[global_allocator]` carved safely from the largest `Usable` UEFI memory region (avoiding active stack, EFI image, and framebuffer).
+- **Capability Engine (`CapTable`):** `mint`, `check`, monotonic attenuated `derive`, and cascading `revoke`.
+- **IPC Router (`IpcRouter`):** Capability-gated message passing (`IPC_SEND` / `IPC_RECV`) with delegated capability validation.
+- **UHI Probe (`UhiRegistry`):** Registers platform console/display/timer and probes VirtIO MMIO slots (`0x0a00_0000`–`0x0a00_3e00`).
+
+See [ROADMAP.md](ROADMAP.md) for the milestone progression from `TigKernel 0.0.1` through `TigOS 0.5`.

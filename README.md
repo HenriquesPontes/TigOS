@@ -4,11 +4,13 @@
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Standard: UCA](https://img.shields.io/badge/Standard-UCA%20Open%20Architecture-58a6ff.svg)](docs/UCA_SPECIFICATION.md)
-[![Rust](https://img.shields.io/badge/Rust-no__std-orange.svg)](https://www.rust-lang.org/)
-[![Arch](https://img.shields.io/badge/Arch-AArch64%20UEFI-39c5bb.svg)](crates/tigos-boot-uefi/src/main.rs)
-[![Status](https://img.shields.io/badge/Stage-Phase%201%20Simulator-3fb950.svg)](docs/ROADMAP.md)
+[![Kernel: TigKernel](https://img.shields.io/badge/Kernel-TigKernel%20(Rust%20no__std)-orange.svg)](docs/TIGKERNEL_SPEC.md)
+[![Arch](https://img.shields.io/badge/Targets-x86--64%20%7C%20ARM64%20%7C%20RISC--V-39c5bb.svg)](docs/ARCHITECTURE.md)
+[![Status](https://img.shields.io/badge/Stage-TigKernel%200.0.1%20Simulator-3fb950.svg)](docs/ROADMAP.md)
 
-**TigOS** will be the independent, AI-native operating system built upon **Universal Computing Architecture (UCA)**.
+**TigOS** will be the independent, AI-native operating system built upon **Universal Computing Architecture (UCA)** and powered by **TigKernel**, an original capability-based microkernel in Rust.
+
+It does not depend on Linux, Unix, Windows NT, XNU, or Android.
 
 *Not Linux. Not Windows. Not macOS.*
 
@@ -28,39 +30,54 @@ Its mission is not simply to replace existing operating systems, but to redefine
 
 ---
 
-## Brand and Architecture
+## System Foundation & Brand Architecture
 
-> **UCA is the architecture. TigOS is the operating system.**
+> **UCA defines the architecture. TigKernel powers the system. TigOS delivers the computing experience.**
 >
-> This distinction allows other manufacturers and developers to adopt UCA without necessarily adopting TigOS.
-
-| Component | Role | Phase 1 Status |
-| :--- | :--- | :--- |
-| **UCA** | Universal Computing Architecture · Open standard | **Active** — [UCA Specification](docs/UCA_SPECIFICATION.md) & [`tigos-abi`](crates/tigos-abi/src/lib.rs) |
-| **TigOS** | Independent operating system | **Active** — Phase 1 simulator bootable on macOS |
-| **TigKernel** | Original system kernel (`#![no_std]` Rust microkernel) | **Active** — `aarch64` EL1, `VBAR_EL1`, heap, oCap, IPC, UHI |
-| **TigRuntime** | Universal application execution (Wasm/WASI + compat) | **Planned (Phase 4)** — Capability-sandboxed portable apps |
-| **Tig Intelligence** | Native AI architecture & local reasoning layer | **Planned (Phase 5)** — Capability-gated (`AI_INVOKE`) inference |
-| **Tig Connect** | Distributed computing engine | **Foundation** — Capability-gated `IpcRouter` -> QUIC mesh |
-| **Tig Studio** | Developer tools and SDK | **Active (Phase 1)** — `tigos-abi`, Cargo workspace, [`run-sim.sh`](scripts/run-sim.sh) |
-| **Tig Design** | Universal design system & adaptive interaction | **Active (Phase 1)** — `ramfb` dark telemetry UI + serial shell |
+> *UCA is the architecture. TigOS is the operating system.* This distinction allows other manufacturers and developers to adopt UCA without necessarily adopting TigOS.
 
 ```text
 ┌───────────────────────────────────────────────────────────────────────┐
-│  Tig Design — Adaptive Human Interaction System (UI Shell / Compositor)│
-├───────────────────┬─────────────────────┬─────────────────────────────┤
-│  TigRuntime       │  Tig Intelligence   │  Continuous Workspace       │
-│  (Wasm / Compat)  │  (Native AI Layer)  │  (Versioned Object Store)   │
-├───────────────────┴─────────────────────┴─────────────────────────────┤
-│  Tig Connect — Distributed Computing Engine (Cap IPC -> QUIC Mesh)    │
+│  Tig Experience       — Desktop · Windows · Human interaction         │
 ├───────────────────────────────────────────────────────────────────────┤
-│  Unified Security & Permission Architecture (Object-Capabilities)     │
+│  Tig Intelligence     — AI · Agents · Context · Reasoning             │
 ├───────────────────────────────────────────────────────────────────────┤
-│  Universal Hardware Interface (UHI Registry + VirtIO MMIO / DDE)      │
+│  Tig Runtime          — Native and cross-platform applications        │
 ├───────────────────────────────────────────────────────────────────────┤
-│  TigKernel — Original Microkernel (no_std Rust: EL1, MM, Caps, IPC)   │
-└───────────────────────────────────────────────────────────────────────┘
+│  Tig System Services  — Networking · Filesystem · Graphics · Drivers  │
+├───────────────────────────────────────────────────────────────────────┤
+│  TigKernel            — Original microkernel · Rust                   │
+├───────────────────────────────────────────────────────────────────────┤
+│  Tig HAL              — Universal hardware abstraction layer          │
+├───────────────────────────────────────────────────────────────────────┤
+│  Tig Boot             — System initialization and verified boot       │
+├───────────────────────────┬───────────────────────┬───────────────────┤
+│          x86-64           │         ARM64         │      RISC-V       │
+└───────────────────────────┴───────────────────────┴───────────────────┘
 ```
+
+### TigKernel Core Responsibilities
+
+**TigKernel** stays small and handles strictly essential operations, while drivers, filesystems, networking, graphics, and AI run in isolated user space:
+
+- **Memory management** & virtual address spaces
+- **Process & thread scheduling**
+- **Interrupt handling** & hardware primitives
+- **Capability enforcement** (zero-trust access control)
+- **Interprocess communication (IPC)** & resource allocation
+
+### Identity & Compatibility (`TigBridge`)
+
+| Operating System | Kernel Foundation |
+| :--- | :--- |
+| Windows | Windows NT |
+| macOS | XNU |
+| Ubuntu | Linux |
+| Android | Linux |
+| Fuchsia | Zircon |
+| **TigOS** | **TigKernel** |
+
+Optional compatibility environments under **TigBridge** (`TigBridge NT`, `TigBridge Darwin`, `TigBridge Linux`, `TigBridge Android`, `TigBridge Web`, alongside `Tig Native`) allow existing applications to run via translation or virtualization without forming the foundation of TigOS. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for details.
 
 ---
 
@@ -76,6 +93,20 @@ Its mission is not simply to replace existing operating systems, but to redefine
 | **TigKernel Specification** | Independent kernel architecture | [docs/TIGKERNEL_SPEC.md](docs/TIGKERNEL_SPEC.md) |
 | **Tig Design System** | Visual identity and interaction | [docs/TIG_DESIGN_SYSTEM.md](docs/TIG_DESIGN_SYSTEM.md) |
 | **TigOS Roadmap** | Engineering and development | [docs/ROADMAP.md](docs/ROADMAP.md) |
+
+---
+
+## Development Milestones
+
+1. **TigKernel 0.0.1** — Boot an original Rust kernel inside QEMU *(Prototype active on ARM64 UEFI)*
+2. **TigKernel 0.0.2** — Physical and virtual memory management *(Physical heap live; MMU next)*
+3. **TigKernel 0.0.3** — Process scheduling and interrupts
+4. **TigKernel 0.0.4** — IPC, capabilities, and user-space isolation *(In-kernel oCap & IPC active; EL0 next)*
+5. **TigOS 0.1** — First independent native application
+6. **TigOS 0.2** — Storage, networking (`TCP/IP` & `QUIC`), and isolated hardware drivers
+7. **TigOS 0.3** — Graphical environment (**Tig Experience** + Vulkan-compatible stack)
+8. **TigOS 0.4** — Native intelligence services (**Tig Intelligence**)
+9. **TigOS 0.5** — Legacy application compatibility (**TigBridge**)
 
 ---
 
@@ -144,13 +175,13 @@ TigOS/
 ├── Cargo.toml                  # Workspace manifest (panic = "abort", MIT metadata)
 ├── CONTRIBUTING.md             # Contributor setup & verification guide
 ├── LICENSE                     # MIT License
-├── docs/                       # UCA & TigOS foundational specification suite
+├── docs/                       # TigKernel Technical Spec, UCA specs, Design & Roadmap
 ├── scripts/
 │   └── run-sim.sh              # Builds UEFI image & launches macOS QEMU simulator
 └── crates/
     ├── tigos-abi/              # Shared #![no_std] UCA v0.1 BootInfo, CapId/Rights, IPC & UHI types
-    ├── tigos-boot-uefi/        # UEFI loader (GOP framebuffer, memory map, ExitBootServices)
-    └── tigos-kernel/           # TigKernel: AArch64 microkernel, UHI, oCap, IPC, Workspace & UI
+    ├── tigos-boot-uefi/        # Tig Boot: UEFI loader (GOP framebuffer, memory map, ExitBootServices)
+    └── tigos-kernel/           # TigKernel 0.0.1 prototype: AArch64, MM, oCap, IPC, UHI, UI & Shell
 ```
 
 ---
@@ -159,6 +190,6 @@ TigOS/
 
 Contributions are welcome! Please read [CONTRIBUTING.md](CONTRIBUTING.md) before submitting a pull request.
 
-TigOS and the UCA documentation are open-source under the [MIT License](LICENSE).
+TigOS and the UCA specifications are open-source under the [MIT License](LICENSE).
 
-> **Note:** The component names and taglines (`TigOS`, `UCA`, `TigKernel`, `TigRuntime`, `Tig Intelligence`, `Tig Connect`, `Tig Studio`, `Tig Design`) are initial proposals. Availability of the TigOS name, trademarks, and domains has not yet been verified.
+> **Note:** The component names and taglines (`TigOS`, `UCA`, `TigKernel`, `TigRuntime`, `Tig Intelligence`, `Tig Connect`, `Tig Studio`, `Tig Design`, `TigBridge`, `Tig Experience`, `Tig HAL`, `Tig Boot`) are initial proposals. Availability of the TigOS name, trademarks, and domains has not yet been verified.

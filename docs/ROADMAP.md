@@ -1,36 +1,53 @@
 # TigOS Roadmap
 
-**Engineering & Development Path from macOS Simulator to Independent Desktop OS**
+**Engineering & Development Milestones (`TigKernel 0.0.1` -> `TigOS 0.5`)**
+
+Development begins with **TigKernel** and progresses step by step toward a complete, independent operating system.
 
 ---
 
-## Phase 1 — Foundations & macOS Simulator *(Current)*
-- [x] Establish **TigOS** & **UCA** open-source workspace (`MIT` license, `tigos-abi`, `tigos-boot-uefi`, `tigos-kernel`).
-- [x] Boot `aarch64-unknown-uefi` in QEMU `virt` on macOS (`./scripts/run-sim.sh` and `--headless`).
-- [x] Install EL1 `VBAR_EL1` vectors, free-list `#[global_allocator]`, ARM timer, and PSCI power management.
-- [x] Implement `CapTable` (mint, check, attenuated `derive`, cascading `revoke`), `IpcRouter`, `UhiRegistry` (including VirtIO MMIO probing), and versioned `WorkspaceStore`.
-- [x] Render **Tig Design** Phase 1 graphical telemetry dashboard + interactive `tigos>` shell.
+## Kernel Foundation Milestones
 
-## Phase 2 — Address Space Isolation & Userspace Bring-Up (`TigKernel`)
-- [ ] Enable AArch64 MMU (`TTBR0_EL1`/`TTBR1_EL1`) with per-task virtual address spaces.
-- [ ] Transition `init` root task to `EL0` and define the capability-based `svc` syscall ABI.
-- [ ] Implement preemptive timer-tick scheduling and multi-core SMP bring-up.
+### 1. **TigKernel 0.0.1** — Boot an original Rust kernel inside QEMU *(Prototype Active)*
+- [x] Boot `#![no_std]` Rust kernel via `aarch64-unknown-uefi` inside QEMU `virt` on macOS (`./scripts/run-sim.sh`).
+- [x] Bring up PL011 UART0 serial console, `ramfb` graphical framebuffer dashboard, EL1 `VBAR_EL1` vectors, ARM timer, and PSCI shutdown/reboot.
+- [ ] Extend minimal boot harness to `x86-64` and `riscv64` targets.
 
-## Phase 3 — Userspace Drivers & Persistence (`UHI` + Storage + Net)
-- [ ] Move VirtIO drivers (`virtio-blk`, `virtio-net`, `virtio-gpu`, `virtio-input`) into isolated userspace servers behind UHI capabilities.
-- [ ] Back `WorkspaceStore` with persistent block storage and content-addressed snapshots.
-- [ ] Bring up userspace TCP/IP/QUIC networking (`smoltcp`).
+### 2. **TigKernel 0.0.2** — Physical and virtual memory management *(In Progress)*
+- [x] Dynamic physical memory map parsing and coalescing free-list kernel heap (`crates/tigos-kernel/src/mm/mod.rs`).
+- [ ] Full MMU page-table management (`TTBR0_EL1` / `TTBR1_EL1` on ARM64; 4-level paging on x86-64) and isolated virtual address spaces.
 
-## Phase 4 — Portable Apps & Compositor (`TigRuntime` + `Tig Design`)
-- [ ] Embed a sandboxed WebAssembly (`Wasm` Component Model / WASI) runtime (**TigRuntime**) mapping WASI capabilities directly to `CapId` handles.
-- [ ] Build the GPU-accelerated **Tig Design** compositor, window/workspace manager, and input pipeline.
-- [ ] Launch **Tig Studio** (`tigos-sdk` CLI and WIT interface definitions).
+### 3. **TigKernel 0.0.3** — Process scheduling and interrupts
+- [ ] Timer-driven preemptive thread & process scheduler.
+- [ ] Hardware interrupt controller drivers (ARM GICv2/v3, x86 APIC, RISC-V PLIC) forwarding IRQs to user-space capabilities.
+- [ ] Multi-core SMP bring-up.
 
-## Phase 5 — Native Intelligence & Distributed Mesh (`Tig Intelligence` + `Tig Connect`)
-- [ ] Add **Tig Connect**: location-transparent IPC across peer devices over encrypted QUIC + Noise with CRDT workspace sync.
-- [ ] Add **Tig Intelligence**: capability-scoped (`Rights::AI_INVOKE`) local NPU/GPU inference & semantic context service.
+### 4. **TigKernel 0.0.4** — IPC, capabilities, and user-space isolation *(Prototype In-Kernel)*
+- [x] Capability engine (`CapTable`: mint, check, attenuated `derive`, cascading `revoke`) and capability-gated `IpcRouter`.
+- [ ] Transition root `init` service to `EL0` / Ring 3 with capability-invoking syscall ABI (`svc` / `syscall`).
+- [ ] Enforce strict user-space isolation for all non-kernel services.
 
-## Phase 6 — Bare-Metal Daily-Driver Hardware (`x86_64` + ARM64 PCs)
-- [ ] Port `TigKernel` HAL to `x86_64` UEFI hardware (ACPI, APIC, PCIe, NVMe, xHCI USB, Wi-Fi/GPU via native drivers or sandboxed Driver Execution Environment).
-- [ ] Add modern web engine + sandboxed Linux/Windows compatibility layers so users can replace Windows or macOS seamlessly.
-- [ ] Deliver live USB installer, atomic A/B updates with rollback, and TPM/passkey full-disk encryption.
+---
+
+## Operating System Milestones
+
+### 5. **TigOS 0.1** — First independent native application (**TigRuntime**)
+- [ ] Execute independent native ELF binaries and WebAssembly components in isolated user-space processes.
+- [ ] Introduce `.tig` application package format and initial **Tig Studio** (`tigos-sdk`) tooling.
+
+### 6. **TigOS 0.2** — Storage, networking, and isolated hardware drivers (**Tig System Services**)
+- [ ] Move VirtIO and bare-metal drivers (`NVMe`, `USB`, `Audio`, `Net`) into restartable user-space driver servers behind **Tig HAL** (`UHI`).
+- [ ] Independent filesystem research backing persistent `WorkspaceStore`.
+- [ ] Standard user-space TCP/IP and QUIC networking stack + **Tig Connect** distributed IPC.
+
+### 7. **TigOS 0.3** — Graphical environment (**Tig Experience** & **Tig Design**)
+- [ ] GPU-accelerated Vulkan-compatible graphics stack and retained-mode semantic compositor.
+- [ ] Window management, multi-modal input (keyboard, pointer, touch), and desktop shell.
+
+### 8. **TigOS 0.4** — Native intelligence services (**Tig Intelligence**)
+- [ ] Independent cognitive system services running strictly in user space under `Rights::AI_INVOKE`.
+- [ ] Local NPU/GPU inference scheduling, semantic workspace context, and natural-language shell/agent orchestration.
+
+### 9. **TigOS 0.5** — Legacy application compatibility (**TigBridge**)
+- [ ] Introduce optional compatibility environments (`TigBridge NT`, `TigBridge Linux`, `TigBridge Web`, `TigBridge Android`, and research toward `TigBridge Darwin`).
+- [ ] Add live USB installer, atomic A/B updates, and full-disk encryption for daily-driver desktop hardware.
