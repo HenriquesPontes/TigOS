@@ -1,0 +1,7 @@
+[package]
+name = "tigos-kernel"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+tigos-abi = { path = "../tigos-abi" }

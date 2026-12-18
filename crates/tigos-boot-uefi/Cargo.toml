@@ -1,0 +1,9 @@
+[package]
+name = "tigos-boot-uefi"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+r-efi = "5"
+tigos-abi = { path = "../tigos-abi" }
+tigos-kernel = { path = "../tigos-kernel" }
