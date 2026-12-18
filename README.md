@@ -81,6 +81,19 @@ Optional compatibility environments under **TigBridge** (`TigBridge NT`, `TigBri
 
 ---
 
+## User Interface Concept (`Tig Design`)
+
+**tigOS** combines the visual refinement of macOS, the productivity and window management of Windows, and the flexibility of Linux—feeling familiar from the first interaction rather than like an experimental AI interface.
+
+![tigOS Desktop Concept (Dark Graphite)](docs/assets/tigos-desktop-concept.png)
+
+- **Six Primary Interfaces:** `01. Desktop` · `02. Tig Files` · `03. Tig Launcher` · `04. Tig Settings` · `05. Tig Intelligence` · `06. Tig Spaces`
+- **Two Ways to Interact:** **Classic Workspace** (desktop, windows, files, keyboard/mouse) + **Intelligent Workspace** (unobtrusive, capability-scoped contextual assistance).
+- **Interactive Desktop Simulation:** Open [docs/simulation/index.html](docs/simulation/index.html) in a browser to try the dock, **Tig Files**, **Tig Launcher**, **Tig Settings** (Light / Dark / Automatic themes), **Tig Intelligence** drawer, and **Tig Spaces** window snapping.
+- **Full UI Spec & Light Mode Preview:** See [docs/TIG_DESIGN_SYSTEM.md](docs/TIG_DESIGN_SYSTEM.md) and [docs/assets/tigos-desktop-light.png](docs/assets/tigos-desktop-light.png).
+
+---
+
 ## Foundational Documentation
 
 | Document | Purpose | Link |
