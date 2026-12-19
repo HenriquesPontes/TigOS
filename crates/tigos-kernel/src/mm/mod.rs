@@ -68,9 +68,19 @@ impl FreeListHeap {
             let block_size = (*curr).size;
             let block_end = block_start + block_size;
 
-            let alloc_start = align_up(block_start, align);
+            let alloc_start = match checked_align_up(block_start, align) {
+                Some(v) => v,
+                None => {
+                    prev = curr;
+                    curr = (*curr).next;
+                    continue;
+                }
+            };
             let front_pad = alloc_start - block_start;
-            let alloc_size = align_up(size, MIN_ALIGN);
+            let alloc_size = match checked_align_up(size, MIN_ALIGN) {
+                Some(v) => v,
+                None => return null_mut(),
+            };
 
             // If front_pad is non-zero, it must be large enough to hold a FreeNode,
             // or else we bump alloc_start forward enough to fit a FreeNode.
@@ -79,7 +89,14 @@ impl FreeListHeap {
             } else if front_pad >= core::mem::size_of::<FreeNode>() {
                 (alloc_start, front_pad)
             } else {
-                let bumped = align_up(block_start + core::mem::size_of::<FreeNode>(), align);
+                let bumped = match checked_align_up(block_start.saturating_add(core::mem::size_of::<FreeNode>()), align) {
+                    Some(v) => v,
+                    None => {
+                        prev = curr;
+                        curr = (*curr).next;
+                        continue;
+                    }
+                };
                 (bumped, bumped - block_start)
             };
 
@@ -223,6 +240,12 @@ pub fn stats() -> MemoryStats {
 #[inline]
 const fn align_up(addr: usize, align: usize) -> usize {
     (addr + align - 1) & !(align - 1)
+}
+
+#[inline]
+fn checked_align_up(addr: usize, align: usize) -> Option<usize> {
+    let add = align.checked_sub(1)?;
+    Some(addr.checked_add(add)? & !add)
 }
 
 fn current_sp() -> usize {

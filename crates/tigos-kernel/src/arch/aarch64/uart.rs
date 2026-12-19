@@ -102,6 +102,19 @@ pub fn write_serial_only(text: &str) {
     uart.write_str(text);
 }
 
+/// Lock-free, allocation-free emergency serial writer for traps and panics.
+pub fn emergency_write_str(text: &str) {
+    let uart = Pl011Uart::new(UART0_BASE);
+    uart.write_str(text);
+}
+
+/// Lock-free, allocation-free formatted emergency serial writer for traps and panics.
+pub fn emergency_write_fmt(args: fmt::Arguments<'_>) {
+    use fmt::Write;
+    let mut uart = Pl011Uart::new(UART0_BASE);
+    let _ = uart.write_fmt(args);
+}
+
 struct StackFmtBuf {
     buf: [u8; 512],
     len: usize,

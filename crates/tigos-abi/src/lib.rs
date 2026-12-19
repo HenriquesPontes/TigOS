@@ -1,7 +1,7 @@
 #![no_std]
 
 /// Maximum number of physical memory regions passed from the bootloader to the kernel.
-pub const MAX_MEMORY_REGIONS: usize = 128;
+pub const MAX_MEMORY_REGIONS: usize = 256;
 
 /// Pixel layout of a linear framebuffer.
 #[repr(C)]

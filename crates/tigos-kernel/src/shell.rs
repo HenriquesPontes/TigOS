@@ -85,6 +85,7 @@ fn execute_command(cmd: &str, ctx: &ShellContext) {
             kprintln!("  workspace list           - List versioned workspace objects");
             kprintln!("  workspace put <k> <val>  - Store a new revision in workspace");
             kprintln!("  workspace get <k>        - Read latest revision from workspace");
+            kprintln!("  workspace history <k>    - Show all revisions for a workspace key");
             kprintln!("  pillars                  - Status of all 9 tigOS pillars");
             kprintln!("  clear                    - Clear screen and terminal");
             kprintln!("  reboot                   - Reboot via PSCI SYSTEM_RESET");
@@ -211,17 +212,30 @@ fn execute_command(cmd: &str, ctx: &ShellContext) {
             mm::frame::dealloc_frame(wx_pa).expect("free wx frame");
             kprintln!("[DENIED] W^X policy (RWX): {:?}", wx_res);
 
-            // 4. Isolated AddressSpace test (same user VA -> distinct physical frames)
+            // 4. Isolated AddressSpace test + non-canonical VA + cap-checked mapping
             let as_baseline = mm::frame::stats().free_frames;
             let user_va: usize = 0x0000_0000_1000_0000;
             let user_flags = PageFlags::USER.union(PageFlags::READ).union(PageFlags::WRITE);
             let u1_pa = mm::frame::alloc_frame().expect("alloc u1");
             let u2_pa = mm::frame::alloc_frame().expect("alloc u2");
+            let no_map_cap = CAPS.mint(
+                ObjectKind::AddressSpace,
+                9999,
+                Rights::READ.union(Rights::REVOKE),
+            );
             {
                 let mut as1 = mm::mmu::AddressSpace::new().expect("AddressSpace 1");
                 let mut as2 = mm::mmu::AddressSpace::new().expect("AddressSpace 2");
-                as1.map_4k(user_va, u1_pa, user_flags, false).expect("map as1");
-                as2.map_4k(user_va, u2_pa, user_flags, false).expect("map as2");
+                let non_canon = as1.map_4k(0x0001_0000_0000_0000, u1_pa, user_flags, false);
+                kprintln!("[DENIED] Non-canonical VA: {:?}", non_canon);
+
+                let bad_cap = as1.map_4k_with_cap(no_map_cap, user_va, u1_pa, user_flags);
+                kprintln!("[DENIED] Unprivileged map_4k_with_cap: {:?}", bad_cap);
+
+                as1.map_4k_with_cap(as1.cap(), user_va, u1_pa, user_flags)
+                    .expect("map as1 with cap");
+                as2.map_4k_with_cap(as2.cap(), user_va, u2_pa, user_flags)
+                    .expect("map as2 with cap");
                 let t1 = as1.translate(user_va).map(|x| x.0);
                 let t2 = as2.translate(user_va).map(|x| x.0);
                 if t1 == Some(u1_pa) && t2 == Some(u2_pa) && t1 != t2 {
@@ -237,6 +251,7 @@ fn execute_command(cmd: &str, ctx: &ShellContext) {
                     kprintln!("[ERR] Isolation check failed: t1={:?} t2={:?}", t1, t2);
                 }
             }
+            let _ = CAPS.revoke(no_map_cap);
             mm::frame::dealloc_frame(u1_pa).expect("free u1");
             mm::frame::dealloc_frame(u2_pa).expect("free u2");
             let final_free = mm::frame::stats().free_frames;
@@ -312,6 +327,7 @@ fn execute_command(cmd: &str, ctx: &ShellContext) {
         }
         "ipc-test" => {
             kprintln!("=== Capability-Gated IPC Test ===");
+            let ep_baseline = IPC.endpoint_count();
             let (ep_a, cap_a) = IPC.create_endpoint();
             let (ep_b, cap_b) = IPC.create_endpoint();
 
@@ -340,6 +356,11 @@ fn execute_command(cmd: &str, ctx: &ShellContext) {
                 unauth
             );
 
+            // Attempt delegating a non-grantable capability (send_only_b lacks Rights::GRANT).
+            let bad_deleg = IpcMessage::from_bytes(ep_a, 43, b"bad-deleg", Some(send_only_b));
+            let deleg_res = IPC.send(send_only_b, ep_b, bad_deleg);
+            kprintln!("[DENIED] Non-grantable cap delegation: {:?}", deleg_res);
+
             match IPC.recv(recv_only_b, ep_b) {
                 Ok(received) => {
                     let text = core::str::from_utf8(received.data()).unwrap_or("<bin>");
@@ -354,12 +375,19 @@ fn execute_command(cmd: &str, ctx: &ShellContext) {
                 Err(e) => kprintln!("[ERR] Recv failed: {:?}", e),
             }
 
-            let _ = CAPS.revoke(cap_a);
-            let _ = CAPS.revoke(cap_b);
+            IPC.destroy_endpoint(cap_a, ep_a).expect("destroy ep_a");
+            IPC.destroy_endpoint(cap_b, ep_b).expect("destroy ep_b");
+            let ep_after = IPC.endpoint_count();
+            kprintln!(
+                "[OK] IPC endpoints destroyed: before={} after={} (leaked={})",
+                ep_baseline,
+                ep_after,
+                ep_after.saturating_sub(ep_baseline)
+            );
         }
         "workspace" => {
             if parts.len() < 2 {
-                kprintln!("Usage: workspace [list | put <key> <value> | get <key>]");
+                kprintln!("Usage: workspace [list | put <key> <value> | get <key> | history <key>]");
                 return;
             }
             match parts[1] {
@@ -401,7 +429,23 @@ fn execute_command(cmd: &str, ctx: &ShellContext) {
                         Err(e) => kprintln!("[ERR] workspace get: {:?}", e),
                     }
                 }
-                _ => kprintln!("Unknown workspace subcommand. Use list, put, or get."),
+                "history" => {
+                    if parts.len() < 3 {
+                        kprintln!("Usage: workspace history <key>");
+                        return;
+                    }
+                    let key = parts[2];
+                    match WORKSPACE.history(ctx.workspace_cap, key) {
+                        Ok(revs) => {
+                            kprintln!("=== Workspace History '{}' ({} revisions) ===", key, revs.len());
+                            for r in revs {
+                                kprintln!("  v{} @ {}ms = {}", r.version, r.timestamp_ms, r.value);
+                            }
+                        }
+                        Err(e) => kprintln!("[ERR] workspace history: {:?}", e),
+                    }
+                }
+                _ => kprintln!("Unknown workspace subcommand. Use list, put, get, or history."),
             }
         }
         "pillars" => {

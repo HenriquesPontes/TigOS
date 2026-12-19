@@ -48,11 +48,13 @@ const SCTLR_I: u64 = 1 << 12;
 pub enum VmError {
     OutOfMemory,
     Unaligned,
+    NonCanonicalVa,
     WxViolation,
     NotMapped,
     BlockConflict,
     InvalidKernelVa,
     NotInitialized,
+    Cap(crate::cap::CapError),
 }
 
 #[derive(Copy, Clone, Debug)]
@@ -229,11 +231,20 @@ fn split_l2_block(l2_entry_ptr: *mut u64) -> Result<PhysAddr, VmError> {
     Ok(l3_frame)
 }
 
+fn alloc_asid() -> u16 {
+    loop {
+        let asid = NEXT_ASID.fetch_add(1, Ordering::Relaxed);
+        if asid != 0 {
+            return asid;
+        }
+    }
+}
+
 impl AddressSpace {
-    /// Creates a new empty isolated address space with a unique ASID and `AddressSpace` capability.
+    /// Creates a new empty isolated address space with a unique non-zero ASID and `AddressSpace` capability.
     pub fn new() -> Result<Self, VmError> {
         let root = frame::alloc_frame().ok_or(VmError::OutOfMemory)?;
-        let asid = NEXT_ASID.fetch_add(1, Ordering::Relaxed);
+        let asid = alloc_asid();
         let cap = CAPS.mint(
             ObjectKind::AddressSpace,
             asid as u64,
@@ -272,7 +283,7 @@ impl AddressSpace {
         self.cap
     }
 
-    /// Maps a 4 KiB page (`va -> pa`) enforcing `W^X` unless `allow_wx` is explicitly true.
+    /// Maps a 4 KiB page (`va -> pa`) enforcing canonical VA bounds and `W^X` unless `allow_wx` is explicitly true.
     pub fn map_4k(
         &mut self,
         va: usize,
@@ -282,6 +293,9 @@ impl AddressSpace {
     ) -> Result<(), VmError> {
         if (va & (PAGE_SIZE - 1)) != 0 || !pa.is_page_aligned() {
             return Err(VmError::Unaligned);
+        }
+        if !self.is_kernel && va >= (1usize << 48) {
+            return Err(VmError::NonCanonicalVa);
         }
         let attrs = encode_attrs(flags, allow_wx)?;
         let (l0_i, l1_i, l2_i, l3_i) = va_indices(va);
@@ -351,10 +365,37 @@ impl AddressSpace {
         Ok(())
     }
 
+    /// Capability-checked 4 KiB mapping enforcing `Rights::MAP_MEM`, `ObjectKind::AddressSpace`, and `W^X`.
+    pub fn map_4k_with_cap(
+        &mut self,
+        cap_id: CapId,
+        va: usize,
+        pa: PhysAddr,
+        flags: PageFlags,
+    ) -> Result<(), VmError> {
+        let entry = CAPS.check(cap_id, Rights::MAP_MEM).map_err(VmError::Cap)?;
+        if entry.kind != ObjectKind::AddressSpace || entry.object_id != self.asid as u64 {
+            return Err(VmError::Cap(crate::cap::CapError::InsufficientRights));
+        }
+        self.map_4k(va, pa, flags, false)
+    }
+
+    /// Capability-checked 4 KiB unmap enforcing `Rights::MAP_MEM` and `ObjectKind::AddressSpace`.
+    pub fn unmap_4k_with_cap(&mut self, cap_id: CapId, va: usize) -> Result<PhysAddr, VmError> {
+        let entry = CAPS.check(cap_id, Rights::MAP_MEM).map_err(VmError::Cap)?;
+        if entry.kind != ObjectKind::AddressSpace || entry.object_id != self.asid as u64 {
+            return Err(VmError::Cap(crate::cap::CapError::InsufficientRights));
+        }
+        self.unmap_4k(va)
+    }
+
     /// Unmaps a 4 KiB page and returns the previously mapped physical frame address.
     pub fn unmap_4k(&mut self, va: usize) -> Result<PhysAddr, VmError> {
         if (va & (PAGE_SIZE - 1)) != 0 {
             return Err(VmError::Unaligned);
+        }
+        if !self.is_kernel && va >= (1usize << 48) {
+            return Err(VmError::NonCanonicalVa);
         }
         let (l0_i, l1_i, l2_i, l3_i) = va_indices(va);
 

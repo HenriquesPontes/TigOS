@@ -110,6 +110,6 @@ pub fn kernel_main(boot_info: BootInfo) -> ! {
 
 #[panic_handler]
 fn panic(info: &PanicInfo) -> ! {
-    kprintln!("\n[PANIC] {}", info);
+    uart::emergency_write_fmt(format_args!("\n[PANIC] {}\n", info));
     power::halt_forever()
 }

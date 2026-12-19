@@ -77,7 +77,7 @@ impl IpcRouter {
         }
 
         if let Some(dcap) = msg.delegated_cap {
-            CAPS.check(dcap, Rights::NONE)
+            CAPS.check(dcap, Rights::GRANT)
                 .map_err(IpcError::InvalidDelegatedCap)?;
         }
 
@@ -107,6 +107,26 @@ impl IpcRouter {
             .find(|e| e.id == ep)
             .ok_or(IpcError::EndpointNotFound)?;
         queue.messages.pop_front().ok_or(IpcError::QueueEmpty)
+    }
+
+    /// Destroys an IPC endpoint queue and revokes its capability.
+    pub fn destroy_endpoint(&self, cap_id: CapId, ep: EndpointId) -> Result<(), IpcError> {
+        let entry = CAPS.check(cap_id, Rights::REVOKE).map_err(IpcError::Cap)?;
+        if entry.kind != ObjectKind::Endpoint || entry.object_id != ep.0 as u64 {
+            return Err(IpcError::WrongObjectKind);
+        }
+
+        let mut guard = self.inner.lock();
+        let idx = guard
+            .endpoints
+            .iter()
+            .position(|e| e.id == ep)
+            .ok_or(IpcError::EndpointNotFound)?;
+        guard.endpoints.remove(idx);
+        drop(guard);
+
+        CAPS.revoke(cap_id).map_err(IpcError::Cap)?;
+        Ok(())
     }
 
     pub fn endpoint_count(&self) -> usize {

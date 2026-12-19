@@ -76,6 +76,16 @@ impl WorkspaceStore {
             .ok_or(WorkspaceError::NotFound)
     }
 
+    pub fn history(&self, cap: CapId, key: &str) -> Result<Vec<WorkspaceRevision>, WorkspaceError> {
+        self.verify_cap(cap, Rights::READ)?;
+        let guard = self.inner.lock();
+        guard
+            .objects
+            .get(key)
+            .cloned()
+            .ok_or(WorkspaceError::NotFound)
+    }
+
     pub fn list(&self, cap: CapId) -> Result<Vec<(String, u64)>, WorkspaceError> {
         self.verify_cap(cap, Rights::READ)?;
         let guard = self.inner.lock();

@@ -263,15 +263,15 @@ impl UiState {
         ty += 22;
 
         let pillars = [
-            "[ON] 1. Microkernel (EL1/VBAR)",
+            "[ON] 1. TigKernel (MMU+4K Frames)",
             "[ON] 2. UHI Bus & VirtIO Probe",
             "[ON] 3. oCap Security Table",
             "[ON] 4. Capability IPC Router",
             "[ON] 5. Continuous Workspace",
-            "[ON] 6. Adaptive UI Compositor",
-            "[P2] 7. Wasm/WASI App Runtime",
-            "[P2] 8. Native AI / Reasoning",
-            "[P2] 9. Distributed QUIC Mesh",
+            "[ON] 6. Adaptive UI Dashboard",
+            "[P4] 7. TigRuntime (Wasm/WASI)",
+            "[P5] 8. Tig Intelligence (AI)",
+            "[P5] 9. Tig Connect (QUIC Mesh)",
         ];
 
         for p in pillars {
@@ -388,8 +388,11 @@ pub fn init(fb: FramebufferInfo) {
 /// Appends text to the on-screen console buffer and refreshes the console panel.
 pub fn console_append(text: &str) {
     let mut ui = UI.lock();
+    if !ui.fb.is_available() {
+        return;
+    }
     ui.append_text(text);
-    if ui.fb.is_available() && ui.dirty_console {
+    if ui.dirty_console {
         ui.render_console_lines();
     }
 }

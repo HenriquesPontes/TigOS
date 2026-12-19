@@ -19,8 +19,7 @@ Thank you for your interest in contributing to **tigOS**!
 ## Guidelines
 
 - **Keep `tigos-abi` minimal and `#![no_std]`**: Changes to ABI types affect both the bootloader and kernel.
-- **Verify zero warnings**: Run `cargo build --release --target aarch64-unknown-uefi -p tigos-boot-uefi` before opening a pull request.
-- **Boot test**: Verify your changes boot cleanly in QEMU (`./scripts/run-sim.sh --headless`) and pass `sysinfo`, `uhi`, `caps`, `ipc-test`, and `shutdown`.
+- **Verify zero warnings & boot tests**: Run `./scripts/test-sim.sh` before opening a pull request (enforces `-D warnings` and verifies `sysinfo`, `mem`, `vm-test`, `uhi`, `caps`, `ipc-test`, `workspace`, and `shutdown` inside headless QEMU).
 - **Issues & Pull Requests**: Open an issue to discuss architectural changes before large PRs.
 
 ## License

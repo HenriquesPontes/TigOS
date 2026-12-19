@@ -1,6 +1,6 @@
 use core::arch::{asm, global_asm};
 
-use crate::arch::aarch64::uart::write_serial_only;
+use crate::arch::aarch64::uart::{emergency_write_fmt, emergency_write_str};
 
 global_asm!(
     r#"
@@ -88,12 +88,14 @@ pub fn current_el() -> u64 {
     (el >> 2) & 0x3
 }
 
-/// Installs the 2048-byte aligned EL1 exception vector table into `VBAR_EL1`.
+/// Installs the 2048-byte aligned EL1 exception vector table into `VBAR_EL1`
+/// and masks DAIF interrupts until the interrupt controller (GIC) is initialized.
 pub fn init() {
     let vbar = unsafe { &tigos_el1_vectors as *const u8 as usize };
     if current_el() == 1 {
         unsafe {
             asm!(
+                "msr daifset, #0xF",
                 "msr vbar_el1, {0}",
                 "isb",
                 in(reg) vbar,
@@ -105,14 +107,10 @@ pub fn init() {
 
 #[no_mangle]
 pub extern "C" fn tigos_exception_handler(slot: u64, esr: u64, elr: u64, far: u64) -> ! {
-    use core::fmt::Write;
-    write_serial_only("\n[tigOS TRAP] Unhandled CPU exception!\n");
-    let mut uart = crate::arch::aarch64::uart::UART0.lock();
-    let _ = writeln!(
-        uart,
-        "  slot={} ESR_EL1={:#018x} ELR_EL1={:#018x} FAR_EL1={:#018x}",
+    emergency_write_str("\n[tigOS TRAP] Unhandled CPU exception!\n");
+    emergency_write_fmt(format_args!(
+        "  slot={} ESR_EL1={:#018x} ELR_EL1={:#018x} FAR_EL1={:#018x}\n",
         slot, esr, elr, far
-    );
-    drop(uart);
+    ));
     crate::arch::aarch64::power::halt_forever()
 }

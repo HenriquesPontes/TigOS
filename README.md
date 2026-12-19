@@ -6,7 +6,7 @@
 [![Standard: UCA](https://img.shields.io/badge/Standard-UCA%20Open%20Architecture-58a6ff.svg)](docs/UCA_SPECIFICATION.md)
 [![Kernel: TigKernel](https://img.shields.io/badge/Kernel-TigKernel%20(Rust%20no__std)-orange.svg)](docs/TIGKERNEL_SPEC.md)
 [![Arch](https://img.shields.io/badge/Targets-x86--64%20%7C%20ARM64%20%7C%20RISC--V-39c5bb.svg)](docs/ARCHITECTURE.md)
-[![Status](https://img.shields.io/badge/Stage-TigKernel%200.0.1%20Simulator-3fb950.svg)](docs/ROADMAP.md)
+[![Status](https://img.shields.io/badge/Stage-TigKernel%200.0.2%20Simulator-3fb950.svg)](docs/ROADMAP.md)
 
 **tigOS** will be the independent, AI-native operating system built upon **Universal Computing Architecture (UCA)** and powered by **TigKernel**, an original capability-based microkernel in Rust.
 
@@ -111,8 +111,8 @@ Optional compatibility environments under **TigBridge** (`TigBridge NT`, `TigBri
 
 ## Development Milestones
 
-1. **TigKernel 0.0.1** — Boot an original Rust kernel inside QEMU *(Prototype active on ARM64 UEFI)*
-2. **TigKernel 0.0.2** — Physical and virtual memory management *(Physical heap live; MMU next)*
+1. **TigKernel 0.0.1** — Boot an original Rust kernel inside QEMU *(Completed on ARM64 UEFI)*
+2. **TigKernel 0.0.2** — Physical and virtual memory management *(Completed on ARM64: 4K frame allocator, TTBR0/TTBR1 MMU, W^X, AddressSpace)*
 3. **TigKernel 0.0.3** — Process scheduling and interrupts
 4. **TigKernel 0.0.4** — IPC, capabilities, and user-space isolation *(In-kernel oCap & IPC active; EL0 next)*
 5. **tigOS 0.1** — First independent native application
@@ -158,6 +158,12 @@ To compile the UEFI bootloader + `TigKernel` image directly:
 cargo build --release --target aarch64-unknown-uefi -p tigos-boot-uefi
 ```
 
+To run the automated headless QEMU regression suite (enforces `-D warnings`):
+
+```bash
+./scripts/test-sim.sh
+```
+
 ---
 
 ## Interactive Shell Reference
@@ -168,12 +174,15 @@ Once booted to the `tigos>` prompt, both the serial terminal and the **Tig Desig
 | :--- | :--- |
 | `help` | List all available simulator shell commands |
 | `sysinfo` | Show CPU exception level (`EL1`), timer frequency, uptime, usable RAM, heap, and display info |
+| `mem` | Display 4 KiB frame allocator stats, heap usage, and live `TTBR0/TTBR1/TCR/MAIR/SCTLR` registers |
+| `vm-test` | Run live frame double-free, `TTBR1` `AT S1E1R`, `W^X`, canonical VA, cap-checked map, and `AddressSpace` tests |
 | `uhi` | List discovered UHI platform and VirtIO MMIO devices with assigned capability IDs |
 | `caps` | Inspect `CapTable` entries and run a live attenuation, escalation-denial, and cascade-revocation check |
-| `ipc-test` | Run a live capability-gated IPC send/receive test (including delegated cap and unauthorized rejection) |
+| `ipc-test` | Run a live capability-gated IPC send/receive test (delegation checks & endpoint cleanup) |
 | `workspace list` | List all objects and revision counts in the continuous workspace |
 | `workspace put <key> <value>` | Store a new versioned revision under `<key>` |
 | `workspace get <key>` | Retrieve the latest revision and timestamp for `<key>` |
+| `workspace history <key>` | List all stored revisions and timestamps for `<key>` |
 | `pillars` | Display live status of all 9 tigOS platform pillars |
 | `clear` | Clear both the graphical console panel and serial terminal |
 | `reboot` | Trigger system reset via PSCI `SYSTEM_RESET` |
