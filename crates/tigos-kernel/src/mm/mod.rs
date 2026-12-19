@@ -1,3 +1,6 @@
+pub mod frame;
+pub mod mmu;
+
 use core::alloc::{GlobalAlloc, Layout};
 use core::arch::asm;
 use core::ptr::null_mut;
@@ -292,7 +295,20 @@ pub fn init(boot_info: &BootInfo) {
     }
 
     let heap_size = best_len.min(MAX_HEAP_SIZE);
+    let aligned_heap_base = align_up(best_start, MIN_ALIGN);
+    let aligned_heap_size = heap_size.saturating_sub(aligned_heap_base.saturating_sub(best_start))
+        & !(MIN_ALIGN - 1);
+
     unsafe {
-        ALLOCATOR.inner.lock().init(best_start, heap_size, total_usable);
+        ALLOCATOR
+            .inner
+            .lock()
+            .init(aligned_heap_base, aligned_heap_size, total_usable);
     }
+
+    // Initialize 4 KiB physical frame allocator (excluding heap, image, stack guard, and framebuffer).
+    frame::init(boot_info, aligned_heap_base, aligned_heap_size, sp);
+
+    // Build and activate kernel-owned AArch64 4-level page tables (TTBR0_EL1 + TTBR1_EL1).
+    mmu::init(boot_info).expect("AArch64 MMU initialization failed");
 }

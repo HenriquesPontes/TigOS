@@ -24,21 +24,23 @@ use crate::workspace::WORKSPACE;
 
 /// Entry point called by `tigos-boot-uefi` after `ExitBootServices`.
 pub fn kernel_main(boot_info: BootInfo) -> ! {
-    uart::write_serial_only("\r\n[BOOT] tigOS Kernel v0.1 (AArch64) starting...\r\n");
+    uart::write_serial_only("\r\n[BOOT] tigOS / TigKernel 0.0.2 (AArch64) starting...\r\n");
 
     // 1. Install EL1 exception vector table
     exceptions::init();
 
-    // 2. Initialize kernel heap from UEFI memory map
+    // 2. Initialize kernel heap, 4 KiB frame allocator, and AArch64 MMU (TTBR0/TTBR1)
     mm::init(&boot_info);
     let mem = mm::stats();
+    let frames = mm::frame::stats();
+    let mmu_regs = mm::mmu::regs();
 
     // 3. Initialize framebuffer UI (falls back cleanly to serial-only if unavailable)
     let fb_available = boot_info.framebuffer.is_available();
     framebuffer::init(boot_info.framebuffer);
 
     kprintln!("====================================================");
-    kprintln!("  tigOS v0.1 - Independent Capability Microkernel");
+    kprintln!("  tigOS | TigKernel 0.0.2 - Capability Microkernel");
     kprintln!("====================================================");
     kprintln!("[OK] Exception vectors installed (EL{})", exceptions::current_el());
     kprintln!(
@@ -46,6 +48,17 @@ pub fn kernel_main(boot_info: BootInfo) -> ! {
         mem.total_usable_ram / (1024 * 1024),
         mem.heap_capacity / 1024,
         mem.heap_base
+    );
+    kprintln!(
+        "[OK] Frame allocator: {} free / {} total 4K frames ({} reserved)",
+        frames.free_frames,
+        frames.total_frames,
+        frames.reserved_frames
+    );
+    kprintln!(
+        "[OK] MMU active (4K L0-L3): TTBR0={:#x} TTBR1={:#x}",
+        mmu_regs.ttbr0_el1,
+        mmu_regs.ttbr1_el1
     );
 
     if fb_available {
@@ -78,7 +91,7 @@ pub fn kernel_main(boot_info: BootInfo) -> ! {
             .union(Rights::GRANT)
             .union(Rights::REVOKE),
     );
-    let _ = WORKSPACE.put(workspace_cap, "system.version", "tigOS 0.1.0-sim");
+    let _ = WORKSPACE.put(workspace_cap, "system.version", "TigKernel 0.0.2 / tigOS");
     let _ = WORKSPACE.put(workspace_cap, "system.target", "aarch64-qemu-virt");
     kprintln!(
         "[OK] Continuous workspace initialized (Cap {}, {} ms)",

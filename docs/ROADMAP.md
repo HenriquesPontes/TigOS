@@ -13,9 +13,11 @@ Development begins with **TigKernel** and progresses step by step toward a compl
 - [x] Bring up PL011 UART0 serial console, `ramfb` graphical framebuffer dashboard, EL1 `VBAR_EL1` vectors, ARM timer, and PSCI shutdown/reboot.
 - [ ] Extend minimal boot harness to `x86-64` and `riscv64` targets.
 
-### 2. **TigKernel 0.0.2** — Physical and virtual memory management *(In Progress)*
+### 2. **TigKernel 0.0.2** — Physical and virtual memory management *(Completed on ARM64)*
 - [x] Dynamic physical memory map parsing and coalescing free-list kernel heap (`crates/tigos-kernel/src/mm/mod.rs`).
-- [ ] Full MMU page-table management (`TTBR0_EL1` / `TTBR1_EL1` on ARM64; 4-level paging on x86-64) and isolated virtual address spaces.
+- [x] 4 KiB physical bitmap frame allocator (`crates/tigos-kernel/src/mm/frame.rs`) with double-free and reserved-region protection.
+- [x] AArch64 4-level MMU page tables (`TTBR0_EL1` / `TTBR1_EL1`, `W^X` policy, isolated `AddressSpace` with 16-bit ASIDs, `AT S1E1R` verification via `mem` and `vm-test`).
+- [ ] Extend 4-level paging to `x86-64` and `riscv64` targets.
 
 ### 3. **TigKernel 0.0.3** — Process scheduling and interrupts
 - [ ] Timer-driven preemptive thread & process scheduler.

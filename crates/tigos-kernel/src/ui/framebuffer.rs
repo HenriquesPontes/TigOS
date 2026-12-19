@@ -147,7 +147,7 @@ impl UiState {
         self.draw_str(
             PADDING,
             14,
-            "tigOS v0.1 | AArch64 Microkernel | Simulator",
+            "tigOS | TigKernel 0.0.2 | AArch64 MMU",
             TEXT_PRIMARY,
             BG_HEADER,
             80,
@@ -192,13 +192,15 @@ impl UiState {
         ty += 32;
 
         let mem = mm::stats();
+        let frames = mm::frame::stats();
         let (active_caps, total_caps) = CAPS.counts();
         let devs = UHI.snapshot();
 
         let info_lines = [
             format!("CPU Mode   : AArch64 EL{}", exceptions::current_el()),
             format!("Uptime     : {} ms", timer::uptime_ms()),
-            format!("Usable RAM : {} MiB", mem.total_usable_ram / (1024 * 1024)),
+            format!("MMU        : 4K TTBR0/1 Active"),
+            format!("Frames Free: {} / {} (4K)", frames.free_frames, frames.total_frames),
             format!(
                 "Heap Used  : {} / {} KiB",
                 mem.heap_used / 1024,

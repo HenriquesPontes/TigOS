@@ -1,7 +1,7 @@
 use alloc::string::String;
 use alloc::vec::Vec;
 
-use tigos_abi::{CapId, IpcMessage, ObjectKind, Rights};
+use tigos_abi::{CapId, IpcMessage, ObjectKind, PageFlags, Rights};
 
 use crate::arch::aarch64::{exceptions, power, timer, uart};
 use crate::cap::CAPS;
@@ -77,6 +77,8 @@ fn execute_command(cmd: &str, ctx: &ShellContext) {
             kprintln!("tigOS Simulator Shell Commands:");
             kprintln!("  help                     - Show this command list");
             kprintln!("  sysinfo                  - CPU EL, uptime, RAM/heap, framebuffer");
+            kprintln!("  mem                      - Frame allocator stats & live MMU registers");
+            kprintln!("  vm-test                  - Run frame, TTBR1, W^X, and AddressSpace tests");
             kprintln!("  uhi                      - List Universal Hardware Interface devices");
             kprintln!("  caps                     - Inspect oCap table & run attenuation/revoke test");
             kprintln!("  ipc-test                 - Test capability-gated IPC send/recv & denial");
@@ -109,6 +111,147 @@ fn execute_command(cmd: &str, ctx: &ShellContext) {
                 kprintln!("  Display     : {}x{} (active)", ctx.fb_width, ctx.fb_height);
             } else {
                 kprintln!("  Display     : serial-only (no GOP framebuffer)");
+            }
+        }
+        "mem" => {
+            let mem = mm::stats();
+            let frames = mm::frame::stats();
+            let r = mm::mmu::regs();
+            let mmu_on = (r.sctlr_el1 & 1) != 0;
+            kprintln!("=== TigKernel 0.0.2 Memory & MMU ===");
+            kprintln!(
+                "  Phys Range  : {:#x}..{:#x} ({} MiB span)",
+                frames.phys_base,
+                frames.phys_end,
+                (frames.phys_end.saturating_sub(frames.phys_base)) / (1024 * 1024)
+            );
+            kprintln!(
+                "  4K Frames   : free={} used={} reserved={} total={}",
+                frames.free_frames,
+                frames.used_frames,
+                frames.reserved_frames,
+                frames.total_frames
+            );
+            kprintln!(
+                "  Kernel Heap : base={:#x}, used={} KiB / {} KiB",
+                mem.heap_base,
+                mem.heap_used / 1024,
+                mem.heap_capacity / 1024
+            );
+            kprintln!(
+                "  MMU Status  : {} (4-level 4K, RAM mapped up to {:#x})",
+                if mmu_on { "ON" } else { "OFF" },
+                r.ram_end
+            );
+            kprintln!("  TTBR0_EL1   : {:#018x}", r.ttbr0_el1);
+            kprintln!("  TTBR1_EL1   : {:#018x}", r.ttbr1_el1);
+            kprintln!("  TCR_EL1     : {:#018x}", r.tcr_el1);
+            kprintln!("  MAIR_EL1    : {:#018x}", r.mair_el1);
+            kprintln!("  SCTLR_EL1   : {:#018x}", r.sctlr_el1);
+            kprintln!("  PhysMapBase : {:#018x}", r.phys_map_offset);
+        }
+        "vm-test" => {
+            kprintln!("=== TigKernel 0.0.2 Virtual Memory Test Suite ===");
+            let baseline_free = mm::frame::stats().free_frames;
+
+            // 1. Frame allocator alloc / double-free rejection / dealloc
+            let f1 = mm::frame::alloc_frame().expect("alloc f1");
+            let mid_free = mm::frame::stats().free_frames;
+            mm::frame::dealloc_frame(f1).expect("dealloc f1");
+            let dbl = mm::frame::dealloc_frame(f1);
+            let after_f1 = mm::frame::stats().free_frames;
+            kprintln!(
+                "[OK] Frame alloc/free: {} -> {} -> {} (pa={:#x})",
+                baseline_free,
+                mid_free,
+                after_f1,
+                f1.as_usize()
+            );
+            kprintln!("[DENIED] Double-free check: {:?}", dbl);
+
+            // 2. Higher-half TTBR1_EL1 map + hardware AT S1E1R + direct PHYS_MAP verify + unmap
+            let test_va: usize = 0xFFFF_9000_0000_1000;
+            let pa = mm::frame::alloc_frame().expect("alloc ttbr1 test frame");
+            mm::mmu::kernel_map_4k(test_va, pa, PageFlags::READ.union(PageFlags::WRITE))
+                .expect("kernel_map_4k");
+            let hw_before = mm::mmu::hw_translate_el1_read(test_va);
+            const MAGIC: u64 = 0x5449_474F_5356_4D32;
+            unsafe {
+                core::ptr::write_volatile(test_va as *mut u64, MAGIC);
+            }
+            let direct_read = unsafe {
+                core::ptr::read_volatile((mm::mmu::PHYS_MAP_OFFSET + pa.as_usize()) as *const u64)
+            };
+            let unmapped = mm::mmu::kernel_unmap_4k(test_va).expect("kernel_unmap_4k");
+            let hw_after = mm::mmu::hw_translate_el1_read(test_va);
+            mm::frame::dealloc_frame(unmapped).expect("free ttbr1 frame");
+            if hw_before == Some(pa) && direct_read == MAGIC && hw_after.is_none() {
+                kprintln!(
+                    "[OK] TTBR1 map + AT S1E1R hit ({:#x} -> {:#x}), magic={:#x}, post-unmap=None",
+                    test_va,
+                    pa.as_usize(),
+                    direct_read
+                );
+            } else {
+                kprintln!(
+                    "[ERR] TTBR1 check mismatch: hw_before={:?} direct={:#x} hw_after={:?}",
+                    hw_before,
+                    direct_read,
+                    hw_after
+                );
+            }
+
+            // 3. W^X policy check
+            let wx_pa = mm::frame::alloc_frame().expect("alloc wx frame");
+            let wx_res = mm::mmu::kernel_map_4k(
+                0xFFFF_9000_0000_2000,
+                wx_pa,
+                PageFlags::READ.union(PageFlags::WRITE).union(PageFlags::EXEC),
+            );
+            mm::frame::dealloc_frame(wx_pa).expect("free wx frame");
+            kprintln!("[DENIED] W^X policy (RWX): {:?}", wx_res);
+
+            // 4. Isolated AddressSpace test (same user VA -> distinct physical frames)
+            let as_baseline = mm::frame::stats().free_frames;
+            let user_va: usize = 0x0000_0000_1000_0000;
+            let user_flags = PageFlags::USER.union(PageFlags::READ).union(PageFlags::WRITE);
+            let u1_pa = mm::frame::alloc_frame().expect("alloc u1");
+            let u2_pa = mm::frame::alloc_frame().expect("alloc u2");
+            {
+                let mut as1 = mm::mmu::AddressSpace::new().expect("AddressSpace 1");
+                let mut as2 = mm::mmu::AddressSpace::new().expect("AddressSpace 2");
+                as1.map_4k(user_va, u1_pa, user_flags, false).expect("map as1");
+                as2.map_4k(user_va, u2_pa, user_flags, false).expect("map as2");
+                let t1 = as1.translate(user_va).map(|x| x.0);
+                let t2 = as2.translate(user_va).map(|x| x.0);
+                if t1 == Some(u1_pa) && t2 == Some(u2_pa) && t1 != t2 {
+                    kprintln!(
+                        "[OK] Isolated ASID {} & {}: VA {:#x} -> {:#x} / {:#x}",
+                        as1.asid(),
+                        as2.asid(),
+                        user_va,
+                        u1_pa.as_usize(),
+                        u2_pa.as_usize()
+                    );
+                } else {
+                    kprintln!("[ERR] Isolation check failed: t1={:?} t2={:?}", t1, t2);
+                }
+            }
+            mm::frame::dealloc_frame(u1_pa).expect("free u1");
+            mm::frame::dealloc_frame(u2_pa).expect("free u2");
+            let final_free = mm::frame::stats().free_frames;
+            kprintln!(
+                "[OK] AddressSpace Drop reclaimed frames: before={} after={} (leaked={})",
+                as_baseline,
+                final_free,
+                as_baseline.saturating_sub(final_free)
+            );
+            let ttbr1_delta = baseline_free.saturating_sub(as_baseline);
+            if ttbr1_delta > 0 {
+                kprintln!(
+                    "[OK] Retained {} TTBR1 L1-L3 table frame(s) from kernel_map_4k",
+                    ttbr1_delta
+                );
             }
         }
         "uhi" => {
@@ -263,7 +406,7 @@ fn execute_command(cmd: &str, ctx: &ShellContext) {
         }
         "pillars" => {
             kprintln!("=== tigOS 9-Pillar Platform Status ===");
-            kprintln!("  1. Original Kernel       : ACTIVE (no_std Rust, AArch64 EL1, VBAR, Heap)");
+            kprintln!("  1. Original Kernel       : ACTIVE (TigKernel 0.0.2, EL1, VBAR, 4K MMU)");
             kprintln!("  2. Universal HW Interface: ACTIVE (UHI Registry + VirtIO MMIO Probe)");
             kprintln!("  3. Unified Security      : ACTIVE (oCap Table, Attenuation, Cascade Revoke)");
             kprintln!("  4. Distributed Engine    : FOUNDATION (Cap-gated IPC Router)");

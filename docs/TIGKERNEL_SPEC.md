@@ -140,13 +140,13 @@ TigOS/
 
 ---
 
-## 6. Current Phase 1 Simulator Implementation (`TigKernel 0.0.1` Prototype)
+## 6. Current Simulator Implementation (`TigKernel 0.0.2` Active)
 
 The current working prototype in [`crates/tigos-kernel`](../crates/tigos-kernel/src/lib.rs) boots in QEMU `virt` (`ARM64` UEFI) via [`scripts/run-sim.sh`](../scripts/run-sim.sh):
 
 - **Boot Handoff (`tigos-boot-uefi`):** Locates UEFI GOP (`ramfb`), records image bounds, captures the UEFI memory map, calls `ExitBootServices`, and invokes `tigos_kernel::kernel_main(boot_info)`.
 - **AArch64 Hardware Primitives:** PL011 UART0 (`0x0900_0000`), 2048-byte-aligned EL1 `VBAR_EL1` exception vectors (`16` entries, `.balign 128`), `CNTPCT_EL0`/`CNTFRQ_EL0` timer, and PSCI `SYSTEM_OFF` / `SYSTEM_RESET`.
-- **Memory Manager (`mm`):** Coalescing free-list `#[global_allocator]` carved safely from the largest `Usable` UEFI memory region (avoiding active stack, EFI image, and framebuffer).
+- **Memory Manager (`mm`, `frame`, `mmu`):** Coalescing free-list `#[global_allocator]`, 4 KiB physical bitmap frame allocator (`crates/tigos-kernel/src/mm/frame.rs`), and kernel-owned AArch64 4-level page tables (`TTBR0_EL1` identity map + `TTBR1_EL1` higher-half direct map at `0xFFFF_8000_0000_0000`) with `W^X` enforcement, `Normal NC` framebuffer mapping, L2->L3 block splitting, isolated `AddressSpace` with 16-bit ASIDs, and `AT S1E1R` hardware translation checks (`mem` and `vm-test`).
 - **Capability Engine (`CapTable`):** `mint`, `check`, monotonic attenuated `derive`, and cascading `revoke`.
 - **IPC Router (`IpcRouter`):** Capability-gated message passing (`IPC_SEND` / `IPC_RECV`) with delegated capability validation.
 - **UHI Probe (`UhiRegistry`):** Registers platform console/display/timer and probes VirtIO MMIO slots (`0x0a00_0000`–`0x0a00_3e00`).
